@@ -200,3 +200,13 @@ export async function signOut() {
   await supabase.auth.signOut()
   redirect("/")
 }
+
+/** Deletes the signed-in person's account and everything stored for them. */
+export async function deleteAccount(_: ActionState, _form: FormData): Promise<ActionState> {
+  const supabase = await createClient()
+  const { error } = await supabase.rpc("delete_account")
+  if (error) return { error: error.message }
+  // The account is gone, so only this browser's session is left to clear.
+  await supabase.auth.signOut({ scope: "local" })
+  redirect("/")
+}

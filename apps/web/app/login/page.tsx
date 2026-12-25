@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import Link from "next/link"
 import { APP_NAME } from "@/lib/brand"
 import { LoginForm } from "./login-form"
 
@@ -15,6 +16,9 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         </div>
         {error ? <p className="text-destructive text-center text-sm">Sign-in failed. Please try again.</p> : null}
         <LoginForm next={next?.startsWith("/") && !next.startsWith("//") ? next : "/groups"} />
+        <Link href="/privacy" className="text-muted-foreground text-center text-sm underline underline-offset-4">
+          Privacy policy
+        </Link>
       </div>
     </main>
   )

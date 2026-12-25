@@ -75,11 +75,48 @@ The first build downloads the Supabase Swift package, which takes a minute.
   new steps are saved. It doesn't run when the app has been force-quit. The app
   also syncs every time it opens and on pull to refresh.
 - **Invite links** are `https://<WEB_HOST>/join/<code>`. They open the app only
-  once the website serves an `apple-app-site-association` file for the
-  associated domain. Until then you can test with the custom scheme, e.g.
+  once the website serves its `apple-app-site-association` file, which needs
+  `APPLE_APP_IDS` set there (see Ship to TestFlight). Until then you can test with the custom scheme, e.g.
   open `onlysteps://join/abc123` in Safari on the device.
 - **App name**: change `APP_DISPLAY_NAME` in `Config/Base.xcconfig`. Code reads
   it via `AppConfig.displayName`.
+
+## Ship to TestFlight
+
+You need a paid Apple Developer account and a Mac with Xcode.
+
+1. **Team id:** at developer.apple.com/account, open Membership details and
+   copy the Team ID into `DEVELOPMENT_TEAM` in `Config/Secrets.xcconfig`,
+   with the production `SUPABASE_URL` and `SUPABASE_ANON_KEY`.
+2. **Sign in to Xcode:** Xcode > Settings > Accounts, add your Apple ID.
+3. **Run on your iPhone once:** `xcodegen`, open the project, pick your phone
+   and press Run. Automatic signing registers the bundle id
+   (`app.onlysteps.ios`) with HealthKit, Sign in with Apple and Associated
+   Domains.
+4. **Supabase:** under Authentication > Providers > Apple, enable the
+   provider and add `app.onlysteps.ios` to Client IDs. Under URL
+   Configuration, add `onlysteps://auth-callback` as a redirect URL.
+5. **App icon:** put one 1024x1024 PNG (no transparency) in
+   `OnlySteps/Assets.xcassets/AppIcon.appiconset/` and name it in that
+   folder's `Contents.json` (`"filename": "AppIcon.png"`). App Store Connect
+   refuses an upload without it.
+6. **App record:** at appstoreconnect.apple.com, Apps > + > New App: iOS,
+   the bundle id from step 3, any SKU. The name must be unused on the App
+   Store, and can change later.
+7. **Upload:** in Xcode choose the destination Any iOS Device, then Product >
+   Archive, then Distribute App > TestFlight & App Store. Raise
+   `CURRENT_PROJECT_VERSION` in `project.yml` for every upload.
+8. **Testers:** in App Store Connect > TestFlight, people on your team can
+   test right away as internal testers. Friends go in an external group,
+   and Apple reviews the first build for it: it asks for a description, a
+   feedback email, and the privacy policy URL (`https://<WEB_HOST>/privacy`).
+
+Invite links open the app once the website's `APPLE_APP_IDS` variable is set
+to `<Team ID>.app.onlysteps.ios` and `WEB_HOST` is the site's real host.
+
+Account deletion (You > Delete account) calls the `delete_account` database
+function. It does not yet revoke the Sign in with Apple token, which Apple
+asks for before a public App Store release.
 
 ## New to iOS? A short glossary
 

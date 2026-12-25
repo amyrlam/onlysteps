@@ -101,6 +101,19 @@ final class AppModel {
         }
     }
 
+    /// Deletes the account and everything stored for it, then signs out.
+    /// Returns a message to show if it failed.
+    func deleteAccount() async -> String? {
+        do {
+            try await supabase.rpc("delete_account").execute()
+        } catch {
+            return error.localizedDescription
+        }
+        // The account is gone, so only this phone's session is left to clear.
+        try? await supabase.auth.signOut(scope: .local)
+        return nil
+    }
+
     func handle(url: URL) {
         if url.scheme == Self.authCallbackURL.scheme, url.host() == Self.authCallbackURL.host() {
             // The link in the sign-in email was tapped.

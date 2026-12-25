@@ -28,6 +28,8 @@ enum AppConfig {
         InviteLink.url(for: code, base: webBaseURL)
     }
 
+    static let privacyPolicyURL: URL = webBaseURL.appending(path: "privacy")
+
     private static func string(_ key: String, fallback: String) -> String {
         let value = Bundle.main.object(forInfoDictionaryKey: key) as? String
         guard let value, !value.isEmpty else { return fallback }

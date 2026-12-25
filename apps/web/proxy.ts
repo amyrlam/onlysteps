@@ -1,7 +1,8 @@
 import { createServerClient } from "@supabase/ssr"
 import { NextResponse, type NextRequest } from "next/server"
 
-const PUBLIC_PATHS = ["/", "/login", "/auth", "/join"]
+// /.well-known holds the file iOS fetches, signed out, to open invite links in the app.
+const PUBLIC_PATHS = ["/", "/login", "/auth", "/join", "/privacy", "/.well-known"]
 
 // Refreshes the Supabase session cookie on every request and sends
 // signed-out visitors to /login for app pages.
