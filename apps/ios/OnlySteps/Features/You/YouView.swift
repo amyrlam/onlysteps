@@ -11,6 +11,11 @@ struct YouView: View {
     @AppStorage("selfRaceBaseline") private var baseline: SelfRaceBaseline = .lastWeek
     /// The day and baseline last celebrated, so a win throws confetti once.
     @AppStorage("selfRaceCelebrated") private var celebrated = ""
+    @State private var botRace: BotRace?
+    /// Which bot to race. Kept on this device.
+    @AppStorage("botRaceBot") private var bot: Bot = .tempo
+    /// The day and bot last celebrated, so a win throws confetti once.
+    @AppStorage("botRaceCelebrated") private var botCelebrated = ""
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -33,6 +38,8 @@ struct YouView: View {
                     }
 
                     SelfRaceCard(race: race, baseline: $baseline)
+
+                    BotRaceCard(race: botRace, bot: $bot)
 
                     if let errorMessage {
                         Text(errorMessage).font(.footnote).foregroundStyle(OSColor.destructive)
@@ -57,6 +64,10 @@ struct YouView: View {
             .onChange(of: baseline) {
                 race = nil
                 Task { await loadRace() }
+            }
+            .onChange(of: bot) {
+                botRace = nil
+                Task { await loadBotRace() }
             }
             .overlay { ConfettiView(run: confettiRun) }
         }
@@ -87,6 +98,7 @@ struct YouView: View {
             errorMessage = error.localizedDescription
         }
         await loadRace()
+        await loadBotRace()
         await StepSync.shared.syncRecentDays()
     }
 
@@ -104,6 +116,23 @@ struct YouView: View {
         let key = "\(StepCalendar().dayKey(for: .now))|\(race.baseline.rawValue)"
         guard celebrated != key else { return }
         celebrated = key
+        if !reduceMotion { confettiRun += 1 }
+    }
+
+    private func loadBotRace() async {
+        let wanted = bot
+        guard let loaded = try? await StepSync.shared.botRace(against: wanted) else { return }
+        // The picker may have moved on while Health was being read.
+        guard wanted == bot else { return }
+        withAnimation { botRace = loaded }
+        celebrateIfWon(loaded)
+    }
+
+    private func celebrateIfWon(_ race: BotRace) {
+        guard case .won = race.standing else { return }
+        let key = "\(StepCalendar().dayKey(for: .now))|\(race.bot.rawValue)"
+        guard botCelebrated != key else { return }
+        botCelebrated = key
         if !reduceMotion { confettiRun += 1 }
     }
 }

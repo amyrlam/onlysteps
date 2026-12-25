@@ -100,6 +100,22 @@ actor StepSync {
         )
     }
 
+    /// Today's steps so far against a bot. The bot's pace comes from the
+    /// person's usual day over the last two weeks. Read locally.
+    func botRace(against bot: Bot, now: Date = .now) async throws -> BotRace {
+        let calendar = StepCalendar()
+        let days = calendar.recentDayStarts(count: UsualSteps.windowDays + 1, endingAt: now)
+        let totals = try await dailyTotals(for: days, until: now).map(\.steps)
+        return BotRace(
+            bot: bot,
+            today: totals.last ?? 0,
+            // Today is left out: it isn't finished, and the bots must hold still all day.
+            usual: UsualSteps(recentDays: Array(totals.dropLast())),
+            calendar: calendar,
+            now: now
+        )
+    }
+
     // MARK: - Private
 
     private func startObserving() async {
