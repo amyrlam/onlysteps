@@ -105,13 +105,19 @@ final class AppModel {
     /// Returns a message to show if it failed.
     func deleteAccount() async -> String? {
         do {
-            try await supabase.rpc("delete_account").execute()
+            try await Self.callDeleteAccount()
         } catch {
             return error.localizedDescription
         }
         // The account is gone, so only this phone's session is left to clear.
         try? await supabase.auth.signOut(scope: .local)
         return nil
+    }
+
+    /// Runs off the main actor: the SDK's response type isn't Sendable, so it
+    /// must not cross back into actor isolation.
+    private nonisolated static func callDeleteAccount() async throws {
+        _ = try await supabase.rpc("delete_account").execute()
     }
 
     func handle(url: URL) {
