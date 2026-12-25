@@ -118,6 +118,7 @@ export type Database = {
     }
     Views: { [_ in never]: never }
     Functions: {
+      delete_account: { Args: Record<PropertyKey, never>; Returns: undefined }
       join_group: { Args: { code: string }; Returns: string }
       request_rejoin: { Args: { code: string }; Returns: string }
       group_removed_members: {

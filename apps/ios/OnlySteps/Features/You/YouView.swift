@@ -5,6 +5,8 @@ struct YouView: View {
     @State private var today: Int?
     @State private var week: Int?
     @State private var errorMessage: String?
+    @State private var confirmingDelete = false
+    @State private var isDeleting = false
 
     var body: some View {
         NavigationStack {
@@ -38,11 +40,31 @@ struct YouView: View {
                     }
                     .buttonStyle(.osDestructive)
                     .padding(.top, OSSpace._6)
+
+                    HStack {
+                        Link("Privacy policy", destination: AppConfig.privacyPolicyURL)
+                        Spacer()
+                        Button("Delete account", role: .destructive) { confirmingDelete = true }
+                            .foregroundStyle(OSColor.destructive)
+                            .disabled(isDeleting)
+                    }
+                    .font(.footnote)
                 }
                 .padding(OSSpace._4)
             }
             .background(OSColor.background)
             .navigationTitle("You")
+            .confirmationDialog("Delete your account?", isPresented: $confirmingDelete, titleVisibility: .visible) {
+                Button("Delete account", role: .destructive) {
+                    isDeleting = true
+                    Task {
+                        errorMessage = await app.deleteAccount()
+                        isDeleting = false
+                    }
+                }
+            } message: {
+                Text("Your profile, steps and group memberships are removed for good. A group you own passes to the member who joined first.")
+            }
             .refreshable { await load() }
             .task { await load() }
         }

@@ -23,8 +23,10 @@ ENTITLEMENTS_FILE_YES = OnlySteps/Support/OnlySteps.entitlements
 ENTITLEMENTS_FILE_NO = OnlySteps/Support/OnlySteps.PersonalTeam.entitlements
 ENTITLEMENTS_FILE = $(ENTITLEMENTS_FILE_$(PAID_APPLE_TEAM))
 
-// Website that hosts invite links (https://<host>/join/<code>).
-WEB_HOST = onlysteps.app
+// Website that hosts invite links (https://<host>/join/<code>) and the
+// privacy policy. This is the only place to change when the site gets its
+// own domain; the entitlements and links all read it.
+WEB_HOST = onlysteps.vercel.app
 WEB_BASE_URL = https:/$()/$(WEB_HOST)
 
 // Supabase project (Dashboard > Project Settings > API).
