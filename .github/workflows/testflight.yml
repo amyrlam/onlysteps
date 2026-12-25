@@ -71,7 +71,8 @@ jobs:
       - name: Generate project
         run: xcodegen
 
-      # The build number is the run number, so every upload has a new one.
+      # The build number is <run number>.<attempt>, so a re-run uploads a new
+      # one too, and it never matches the plain number a Mac upload uses.
       - name: Archive
         run: |
           xcodebuild archive \
@@ -84,7 +85,7 @@ jobs:
             -authenticationKeyPath "$RUNNER_TEMP/AuthKey.p8" \
             -authenticationKeyID "$KEY_ID" \
             -authenticationKeyIssuerID "$ISSUER_ID" \
-            CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER"
+            CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT"
 
       - name: Upload to TestFlight
         run: |

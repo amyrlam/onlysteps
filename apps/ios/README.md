@@ -115,7 +115,7 @@ You need a paid Apple Developer account. Builds are made and uploaded by the
    folder's `Contents.json` (`"filename": "AppIcon.png"`). The workflow stops
    early without it, because App Store Connect refuses the upload.
 8. **Upload:** on GitHub, Actions > TestFlight > Run workflow, from `main`.
-   The build number is the workflow's run number. Raise `MARKETING_VERSION`
+   The build number is the workflow's run number and attempt, like `7.1`. Raise `MARKETING_VERSION`
    in `project.yml` when the version shown to testers should change.
 9. **Testers:** in App Store Connect > TestFlight, people on your team can
    test right away as internal testers. Friends go in an external group,

@@ -25,18 +25,27 @@ begin
     union
     select group_id from public.group_members where user_id = uid and role = 'owner'
   loop
-    select m.user_id into heir
-    from public.group_members m
-    where m.group_id = g.id and m.user_id <> uid
-    order by (m.role = 'owner') desc, m.joined_at, m.user_id
-    limit 1;
+    -- Someone can leave between being picked and being promoted, so pick
+    -- again until a promotion lands. Once promoted, the row is locked until
+    -- this commits, and an owner can't leave.
+    loop
+      select m.user_id into heir
+      from public.group_members m
+      where m.group_id = g.id and m.user_id <> uid
+      order by (m.role = 'owner') desc, m.joined_at, m.user_id
+      limit 1;
 
-    if heir is null then
-      delete from public.groups where id = g.id;
-    else
+      if heir is null then
+        delete from public.groups where id = g.id;
+        exit;
+      end if;
+
       update public.group_members set role = 'owner' where group_id = g.id and user_id = heir;
-      update public.groups set created_by = heir where id = g.id and created_by = uid;
-    end if;
+      if found then
+        update public.groups set created_by = heir where id = g.id and created_by = uid;
+        exit;
+      end if;
+    end loop;
   end loop;
 
   delete from auth.users where id = uid;

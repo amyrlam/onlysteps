@@ -60,6 +60,10 @@ export default function PrivacyPage() {
             If a group’s owner connects Slack, the weekly results, with names and step totals, are posted to the Slack
             channel the owner chose.
           </li>
+          <li>
+            If a group’s owner removes you, that owner can still see your display name and picture in the group’s list of
+            removed members.
+          </li>
           <li>Nobody else. Step data is never used for advertising or shared with data brokers.</li>
         </ul>
       </Section>
