@@ -83,6 +83,23 @@ actor StepSync {
         return (totals.last?.steps ?? 0, totals.reduce(0) { $0 + $1.steps })
     }
 
+    /// Today's steps so far against an earlier day of your own: what that day
+    /// had by this time, and what it finished with. Read locally.
+    func selfRace(against baseline: SelfRaceBaseline, now: Date = .now) async throws -> SelfRace {
+        let window = StepCalendar().selfRaceWindow(for: baseline, now: now)
+        let today = try await steps(from: window.todayStart, to: now)
+        let soFar = try await steps(from: window.baselineStart, to: window.baselineNow)
+        let total = try await steps(from: window.baselineStart, to: window.baselineEnd)
+        return SelfRace(
+            baseline: baseline,
+            baselineDay: window.baselineStart,
+            today: today,
+            // A sample that straddles the cut-off counts in full, so cap it.
+            baselineSoFar: min(soFar, total),
+            baselineTotal: total
+        )
+    }
+
     // MARK: - Private
 
     private func startObserving() async {
@@ -148,6 +165,12 @@ actor StepSync {
             .from("daily_steps")
             .upsert(rows, onConflict: "user_id,day")
             .execute()
+    }
+
+    /// Steps within one local day, from its midnight `dayStart` up to `end`.
+    private func steps(from dayStart: Date, to end: Date) async throws -> Int {
+        guard end > dayStart else { return 0 }
+        return try await dailyTotals(for: [dayStart], until: end).first?.steps ?? 0
     }
 
     /// Sums steps per local day. `days` must be consecutive local midnights.

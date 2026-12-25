@@ -5,6 +5,13 @@ struct YouView: View {
     @State private var today: Int?
     @State private var week: Int?
     @State private var errorMessage: String?
+    @State private var race: SelfRace?
+    @State private var confettiRun = 0
+    /// Which earlier day to race. Kept on this device.
+    @AppStorage("selfRaceBaseline") private var baseline: SelfRaceBaseline = .lastWeek
+    /// The day and baseline last celebrated, so a win throws confetti once.
+    @AppStorage("selfRaceCelebrated") private var celebrated = ""
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         NavigationStack {
@@ -24,6 +31,8 @@ struct YouView: View {
                         stat("Today", today)
                         stat("This week", week)
                     }
+
+                    SelfRaceCard(race: race, baseline: $baseline)
 
                     if let errorMessage {
                         Text(errorMessage).font(.footnote).foregroundStyle(OSColor.destructive)
@@ -45,6 +54,11 @@ struct YouView: View {
             .navigationTitle("You")
             .refreshable { await load() }
             .task { await load() }
+            .onChange(of: baseline) {
+                race = nil
+                Task { await loadRace() }
+            }
+            .overlay { ConfettiView(run: confettiRun) }
         }
     }
 
@@ -72,6 +86,24 @@ struct YouView: View {
         } catch {
             errorMessage = error.localizedDescription
         }
+        await loadRace()
         await StepSync.shared.syncRecentDays()
+    }
+
+    private func loadRace() async {
+        let wanted = baseline
+        guard let loaded = try? await StepSync.shared.selfRace(against: wanted) else { return }
+        // The picker may have moved on while Health was being read.
+        guard wanted == baseline else { return }
+        withAnimation { race = loaded }
+        celebrateIfWon(loaded)
+    }
+
+    private func celebrateIfWon(_ race: SelfRace) {
+        guard case .won = race.standing else { return }
+        let key = "\(StepCalendar().dayKey(for: .now))|\(race.baseline.rawValue)"
+        guard celebrated != key else { return }
+        celebrated = key
+        if !reduceMotion { confettiRun += 1 }
     }
 }
