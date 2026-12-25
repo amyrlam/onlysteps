@@ -22,7 +22,7 @@ export default async function AccountPage() {
           This removes your profile, your step totals and your place in every group. A group you own passes to the member
           who joined first, or is deleted if you are the only one in it. It can’t be undone.
         </p>
-        <DeleteAccountDialog />
+        <DeleteAccountDialog userId={user.id} />
       </section>
       <Link href="/privacy" className="text-muted-foreground text-sm underline underline-offset-4">
         Privacy policy

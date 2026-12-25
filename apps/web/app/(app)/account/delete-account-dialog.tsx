@@ -14,7 +14,7 @@ import {
 } from "@onlysteps/ui/components/dialog"
 import { deleteAccount } from "../../actions"
 
-export function DeleteAccountDialog() {
+export function DeleteAccountDialog({ userId }: { userId: string }) {
   const [state, action, pending] = useActionState(deleteAccount, undefined)
 
   return (
@@ -22,6 +22,7 @@ export function DeleteAccountDialog() {
       <DialogTrigger render={<Button variant="destructive" />}>Delete account</DialogTrigger>
       <DialogContent>
         <form action={action} className="flex flex-col gap-4">
+          <input type="hidden" name="userId" value={userId} />
           <DialogHeader>
             <DialogTitle>Delete your account?</DialogTitle>
             <DialogDescription>Your profile, steps and group memberships are removed for good.</DialogDescription>

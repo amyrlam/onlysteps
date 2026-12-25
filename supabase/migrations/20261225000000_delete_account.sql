@@ -25,6 +25,10 @@ begin
     union
     select group_id from public.group_members where user_id = uid and role = 'owner'
   loop
+    -- Holds off joins (their foreign-key check waits on this lock), so
+    -- nobody can join a group in the moment it is found empty and deleted.
+    perform 1 from public.groups where id = g.id for update;
+
     -- Someone can leave between being picked and being promoted, so pick
     -- again until a promotion lands. Once promoted, the row is locked until
     -- this commits, and an owner can't leave.

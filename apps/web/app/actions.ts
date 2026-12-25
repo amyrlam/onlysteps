@@ -201,9 +201,19 @@ export async function signOut() {
   redirect("/")
 }
 
-/** Deletes the signed-in person's account and everything stored for them. */
-export async function deleteAccount(_: ActionState, _form: FormData): Promise<ActionState> {
+/**
+ * Deletes the signed-in person's account and everything stored for them.
+ * The form names the account the page showed, so a session that changed in
+ * another tab can't delete a different account than the one confirmed.
+ */
+export async function deleteAccount(_: ActionState, form: FormData): Promise<ActionState> {
   const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user || user.id !== String(form.get("userId"))) {
+    return { error: "You’re signed in to a different account now. Reload this page and try again." }
+  }
   const { error } = await supabase.rpc("delete_account")
   if (error) return { error: error.message }
   // The account is gone, so only this browser's session is left to clear.
