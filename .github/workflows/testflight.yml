@@ -1,0 +1,102 @@
+name: TestFlight
+
+# Builds the iPhone app and uploads it to TestFlight. Run it by hand from the
+# Actions tab. Setup is in apps/ios/README.md ("Ship to TestFlight").
+#
+# Repository secrets:
+#   APPLE_TEAM_ID                    Team ID from developer.apple.com/account
+#   APP_STORE_CONNECT_KEY_ID         Key ID of an App Store Connect API key (Admin)
+#   APP_STORE_CONNECT_ISSUER_ID      Issuer ID shown above the list of keys
+#   APP_STORE_CONNECT_PRIVATE_KEY    The whole contents of the downloaded .p8 file
+#   SUPABASE_URL, SUPABASE_ANON_KEY  The production project's API settings
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testflight
+  cancel-in-progress: false
+
+jobs:
+  upload:
+    name: Archive and upload
+    runs-on: macos-15
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: apps/ios
+    env:
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+      ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+      PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Check setup
+        run: |
+          missing=""
+          for name in APPLE_TEAM_ID KEY_ID ISSUER_ID PRIVATE_KEY SUPABASE_URL SUPABASE_ANON_KEY; do
+            if [ -z "${!name}" ]; then missing="$missing $name"; fi
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Missing repository secrets for:$missing. See apps/ios/README.md."
+            exit 1
+          fi
+          if ! ls OnlySteps/Assets.xcassets/AppIcon.appiconset/*.png >/dev/null 2>&1; then
+            echo "::error::No app icon yet. Add a 1024x1024 PNG to AppIcon.appiconset; App Store Connect refuses uploads without one."
+            exit 1
+          fi
+
+      - name: Write build settings and the API key
+        run: |
+          # "//" starts a comment in xcconfig files, hence the $() in the URL.
+          {
+            echo "DEVELOPMENT_TEAM = $APPLE_TEAM_ID"
+            echo "SUPABASE_URL = ${SUPABASE_URL/\/\///\$()/}"
+            echo "SUPABASE_ANON_KEY = $SUPABASE_ANON_KEY"
+          } > Config/Secrets.xcconfig
+          umask 077
+          printf '%s\n' "$PRIVATE_KEY" > "$RUNNER_TEMP/AuthKey.p8"
+
+      - run: brew install xcodegen
+
+      - name: Generate project
+        run: xcodegen
+
+      # The build number is the run number, so every upload has a new one.
+      - name: Archive
+        run: |
+          xcodebuild archive \
+            -project OnlySteps.xcodeproj \
+            -scheme OnlySteps \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/OnlySteps.xcarchive" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/AuthKey.p8" \
+            -authenticationKeyID "$KEY_ID" \
+            -authenticationKeyIssuerID "$ISSUER_ID" \
+            CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER"
+
+      - name: Upload to TestFlight
+        run: |
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/OnlySteps.xcarchive" \
+            -exportOptionsPlist Config/ExportOptions.plist \
+            -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/AuthKey.p8" \
+            -authenticationKeyID "$KEY_ID" \
+            -authenticationKeyIssuerID "$ISSUER_ID"
+
+      - name: Remove the API key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/AuthKey.p8"
